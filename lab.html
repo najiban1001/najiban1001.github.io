@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>十环选品法 · 精简实验版</title>
+<style>
+  :root{
+    --ink:#1a1d21; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f7f5; --card:#ffffff;
+    --accent:#b45309; --accent-soft:#fef3c7; --ok:#15803d; --warn:#b45309; --bad:#b91c1c;
+    --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:760px; margin:0 auto; padding:20px 16px 64px;}
+  header.top{padding:28px 0 8px;}
+  .brand{font-size:13px; letter-spacing:.12em; color:var(--accent); font-weight:700;}
+  h1{font-size:28px; line-height:1.25; margin:8px 0 10px;}
+  .sub{color:var(--muted); font-size:15px;}
+  .notice{background:var(--accent-soft); border:1px solid #fde68a; border-radius:var(--radius);
+    padding:12px 14px; font-size:13.5px; margin:18px 0;}
+  .modes{display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 6px;}
+  button{font:inherit; cursor:pointer; border-radius:10px; border:1px solid var(--line);
+    background:var(--card); padding:9px 16px; font-size:14.5px;}
+  button.primary{background:var(--ink); color:#fff; border-color:var(--ink);}
+  button.accent{background:var(--accent); color:#fff; border-color:var(--accent);}
+  button:disabled{opacity:.4; cursor:default;}
+  .progress{display:flex; gap:4px; margin:22px 0 6px;}
+  .progress i{flex:1; height:5px; border-radius:3px; background:var(--line); display:block;}
+  .progress i.done{background:var(--accent);}
+  .stepmeta{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-bottom:10px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px 18px;}
+  .card h2{font-size:21px; margin-bottom:4px;}
+  .card .goal{color:var(--muted); font-size:14px; margin-bottom:14px;}
+  .checklist{margin:0 0 16px 18px; font-size:14.5px;}
+  .checklist li{margin:3px 0;}
+  label.f{display:block; font-size:13.5px; font-weight:600; margin:14px 0 5px;}
+  label.f span{color:var(--muted); font-weight:400;}
+  input[type=text], input[type=number], textarea, select{
+    width:100%; font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line);
+    border-radius:10px; background:#fff; color:var(--ink);}
+  textarea{min-height:64px; resize:vertical;}
+  .row{display:flex; gap:10px;} .row > div{flex:1;}
+  .verdict{display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;}
+  .verdict button.sel-ok{background:var(--ok); color:#fff; border-color:var(--ok);}
+  .verdict button.sel-warn{background:var(--warn); color:#fff; border-color:var(--warn);}
+  .verdict button.sel-bad{background:var(--bad); color:#fff; border-color:var(--bad);}
+  .verdict button.sel-pend{background:#4b5563; color:#fff; border-color:#4b5563;}
+  .nav{display:flex; justify-content:space-between; margin-top:18px;}
+  .calc{background:#fafaf9; border:1px dashed var(--line); border-radius:10px; padding:12px 14px; margin-top:14px; font-size:14.5px;}
+  .calc b{font-size:17px;}
+  .final-card{border:2px solid var(--ink); border-radius:var(--radius); padding:20px 18px; background:#fff;}
+  .final-card h3{font-size:19px; margin-bottom:2px;}
+  .final-card .fv{font-size:24px; font-weight:800; margin:6px 0 10px;}
+  .final-card table{width:100%; border-collapse:collapse; font-size:14px;}
+  .final-card td{padding:5px 6px; border-top:1px solid var(--line); vertical-align:top;}
+  .final-card td:first-child{white-space:nowrap; color:var(--muted); width:86px;}
+  footer{margin-top:34px; color:var(--muted); font-size:13px; text-align:center;}
+  @media print{
+    .modes,.nav,.noprint{display:none !important;}
+    body{background:#fff;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">十环选品法 · 刘文深项目</div>
+    <h1>十环选品法 · 精简实验版</h1>
+    <p class="sub">带你把一个产品想法按十环走完一遍：每环查什么、去哪查、查完填什么，最后导成一张结论卡。这不是一键出结论的工具——判断的地方，停下来由你拍板。</p>
+  </header>
+
+  <div class="notice">
+    <b>实验版说明：</b>页面里预置的判定线都是<b>示例值</b>，不是作者的真实口径。请换成你自己的线再判定。演示案例的结构是真的，数字已全部换成示例值、供应商信息已抹除。
+  </div>
+
+  <div class="modes">
+    <button class="accent" id="btnDemo">载入演示案例（磁吸厨房剪）</button>
+    <button id="btnBlank">空白开始（填我自己的产品）</button>
+  </div>
+
+  <div class="progress" id="progress"></div>
+  <div class="stepmeta"><span id="stepName"></span><span id="stepCount"></span></div>
+  <div class="card" id="stepCard"></div>
+  <div class="nav">
+    <button id="btnPrev">← 上一环</button>
+    <button class="primary" id="btnNext">下一环 →</button>
+  </div>
+
+  <div id="finalZone" style="margin-top:28px; display:none;">
+    <div class="final-card" id="finalCard"></div>
+    <div class="modes noprint">
+      <button class="primary" id="btnCopy">复制结论卡文本</button>
+      <button id="btnPrint">打印 / 存 PDF</button>
+    </div>
+    <p class="sub noprint" style="font-size:13px;">走完一遍只是开始：结论卡里的「待验清单」，就是你下一步要亲手补的功课。</p>
+  </div>
+
+  <footer>十环选品法 · 精简实验版 v0.1 ｜ 方法与口径 © 刘文深项目 ｜ 完整版不对外开放</footer>
+</div>
+
+<script>
+const VERDICTS = ["通过","警示","不通过","待验"];
+const STEPS = [
+ { name:"第 1 环 · 入池登记", goal:"先把产品钉住：它是什么、从哪冒出来的、卖给谁。",
+   checks:["产品名与链接（亚马逊对标款或 1688 货源款）","信号来源：榜单 / 社媒热度 / 供应链新品 / 自己发现","写两个定位：一个主定位、一个备选定位，别只写一个"],
+   fields:[
+     {k:"product", t:"产品名", ph:"例：一款可以挂起来的厨房剪"},
+     {k:"signal", t:"信号来源", ph:"例：社媒上刷到有人晒，评论区都在问链接"},
+     {k:"position", t:"双定位（一句话各一个）", ph:"例：主定位＝通用厨房剪；备选＝专切禽骨的剪"}]},
+ { name:"第 2 环 · 硬过滤", goal:"先毙掉明显不能碰的，别浪费后面的功夫。",
+   checks:["目标售价落在你的价格带内吗（示例带：$10–30）","重量在你的优选线内吗（示例线：≤500g 优选、>1000g 直接毙）","带电？液体？大件？核心功能靠粘胶承重？——沾一条就停下想清楚"],
+   fields:[
+     {k:"price", t:"目标售价（USD）", ph:"示例：18.99", type:"number"},
+     {k:"weight", t:"重量（g）", ph:"示例：280", type:"number"},
+     {k:"risk", t:"剔除项自查", ph:"例：不带电、无液体、非大件、不靠粘胶"}]},
+ { name:"第 3 环 · 类目验证", goal:"看这个类目的盘子：够不够大、是不是一家独大、新品进不进得去。",
+   checks:["类目月销量 / 月销售额（用你常用的选品工具查）","头部 Top3 占了多少份额（示例警示线：>75% 就很挤）","亚马逊自营占比高不高（示例警示线：>20% 要小心）","退货率高不高（示例警示线：>6%）"],
+   fields:[
+     {k:"cat", t:"类目与盘子", ph:"例：厨房剪类目，月销示例约 15 万件"},
+     {k:"conc", t:"头部集中度 / 自营占比", ph:"示例：Top3 约 62%，自营约 8%"},
+     {k:"ret", t:"退货率", ph:"示例：2.1%"}]},
+ { name:"第 4 环 · 竞品拆解", goal:"把头部竞品拆开看：它们卖多少钱、凭什么卖得动、差评在骂什么。",
+   checks:["列 Top3 竞品：价格、评分、评论数、月销量","头部有没有低价老牌款锁住点击","差评聚类：骂得最凶的三件事是什么，有没有你能补的缺口"],
+   fields:[
+     {k:"top3", t:"Top3 竞品", ph:"示例：老牌A $7.99 月销 5 万+；老牌B $17.99；老牌C $24.99"},
+     {k:"pain", t:"差评痛点 Top3", ph:"例：弹簧易坏、剪套易丢、手柄硌手"}]},
+ { name:"第 5 环 · 专利与合规", goal:"上架前先排雷：专利、商标、认证，踩中哪个都是下架级事故。",
+   checks:["用产品核心词在专利库检索（发明 + 外观都要看）","短名单里的专利：还在有效期吗、权利要求盖不盖得住你的产品","拟用的品牌名查一遍商标，别蹭已注册的词","这个品类要不要认证（食品接触、儿童用品等）"],
+   fields:[
+     {k:"patent", t:"专利检索结果", ph:"例：检索 2 路，短名单 1 件外观专利，待拿实物图比对"},
+     {k:"cert", t:"商标 / 认证", ph:"例：品牌名未查到冲突；食品接触材料需留意"}]},
+ { name:"第 6 环 · 关键词", goal:"看核心词的真实需求：搜的人多不多、点进来的人买不买、广告贵不贵。",
+   checks:["核心词月搜索量（示例线：≥30,000）","搜索转化率（示例线：≥8%）","精准 CPC（示例线：≤$2）——三条线换成你自己的"],
+   fields:[
+     {k:"kw", t:"核心词", ph:"例：kitchen shears"},
+     {k:"kwdata", t:"搜索量 / 转化率 / CPC", ph:"示例：月搜 12 万、转化 10%、CPC $1.80"}]},
+ { name:"第 7 环 · 供应链", goal:"去 1688 看供给：同款多不多（泛滥了就别做）、价格带在哪、起订量友不友好。",
+   checks:["1688 搜中文同款词，数第一页里同款占多少","记两个对口 offer 的价格区间与重量","问清起订量、能不能一件代发、能不能贴标"],
+   fields:[
+     {k:"supply", t:"同款密度", ph:"例：第一页同款不多，多为近似款"},
+     {k:"offer", t:"对口供货价 / 起订量", ph:"示例：¥14–18，1 件起订、可代发"}]},
+ { name:"第 8 环 · 趋势与窗口", goal:"看窗口还在不在：社媒有没有风、搜索量在涨还是在跌。",
+   checks:["TikTok 等社媒有没有这个品的内容在跑量","亚马逊核心词搜索量近一年方向：涨、平、还是跌","1688 那边是不是已经卖泛滥了（和第 7 环互相印证）"],
+   fields:[
+     {k:"trend", t:"趋势观察", ph:"例：社媒有零星内容在跑，搜索量平稳，无明显窗口"}]},
+ { name:"第 9 环 · 利润测算", goal:"把账算到净利：别用毛利骗自己。参数全部填你自己的，示例参数不作数。",
+   checks:["售价 − 佣金 − 采购成本 − 头程 − 国内杂费 − 退货损耗 = 净利","再算保本 ACOS = 净利 ÷ 售价，这是你广告能烧的上限","采购价用询盘价，别用搜索页的展示价"],
+   fields:[
+     {k:"sell", t:"售价（USD）", ph:"示例：18.99", type:"number"},
+     {k:"cost", t:"采购价（元）", ph:"示例：16", type:"number"},
+     {k:"rate", t:"佣金率 %（填你类目的）", ph:"示例：12", type:"number"},
+     {k:"ship", t:"头程+杂费（USD/件）", ph:"示例：4.6", type:"number"},
+     {k:"fx", t:"汇率（元/美元）", ph:"示例：7.1", type:"number"}],
+   calc:true},
+ { name:"第 10 环 · 终审决策", goal:"十环摆在一起拍板：进、谨慎进、还是放弃。没查完的写进待验清单，别装作查过。",
+   checks:["有没有哪一环是「不通过」——有一票否决项吗","「待验」的环有几处，分别卡在哪","结论写一句话理由，别只写一个词"],
+   fields:[
+     {k:"final", t:"终审结论", ph:"", type:"final"},
+     {k:"todo", t:"待验清单", ph:"例：外观专利拿实物图比对；打样验回弹手感"}]}
+];
+const DEMO = {
+ product:"一款带磁吸收纳套的厨房剪（演示案例）", signal:"社媒上有人晒厨房收纳，评论区在问这款剪刀",
+ position:"主定位＝通用厨房剪；备选＝专切禽骨的禽骨剪",
+ price:"18.99", weight:"280", risk:"不带电、无液体、非大件、不靠粘胶承重",
+ cat:"厨房剪类目，月销示例约 15 万件", conc:"Top3 示例约 62%，自营示例约 8%", ret:"示例 2.1%",
+ top3:"老牌A $7.99 月销示例 5 万+（低价锁点击）；老牌B $17.99；老牌C $24.99",
+ pain:"弹簧易坏、剪套容易丢、手柄硌手——磁吸收纳正好治「套易丢」",
+ patent:"核心词检索 2 路，短名单示例 1 件外观专利，待拿实物图 1:1 比对",
+ cert:"拟用名未查到商标冲突；食品接触材料合规待打样时确认",
+ kw:"kitchen shears（示例核心词）", kwdata:"月搜示例 12 万、转化示例 10%、CPC 示例 $1.80",
+ supply:"第一页同款不多，多为无磁吸的近似款", offer:"供货价示例 ¥14–18，1 件起订、可一件代发",
+ trend:"社媒有零星内容在跑，亚马逊搜索量平稳，无明显风口，也没在跌",
+ sell:"18.99", cost:"16", rate:"12", ship:"4.6", fx:"7.1",
+ final:"谨慎进", todo:"外观专利拿实物图比对；打样验回弹与磁吸强度；采购价走询盘确认",
+ verdicts:["通过","通过","警示","通过","待验","通过","通过","警示","警示","谨慎进"]
+};
+</script>
+
+<script>
+let cur = 0;
+let data = {}; // field values by key
+let verdicts = {}; // per-step verdict index (0..9)
+
+function blankState(){ data = {}; verdicts = {};}
+function loadDemo(){
+data = {}; verdicts = {};
+Object.keys(DEMO).forEach(k=>{ if(k!=="verdicts") data[k]=DEMO[k];});
+DEMO.verdicts.forEach((v,i)=>{
+if(i<9){ const opts=["通过","警示","不通过","待验"]; if(opts.includes(v)) verdicts[i]=v;}
+});
+cur = 0; render();
+}
+function loadBlank(){ blankState(); cur = 0; render();}
+
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+function render(){
+const p = document.getElementById("progress");
+p.innerHTML = STEPS.map((_,i)=>`<i class="${i<=cur?'done':''}"></i>`).join("");
+document.getElementById("stepName").textContent = STEPS[cur].name;
+document.getElementById("stepCount").textContent = (cur+1) + " / " + STEPS.length;
+const s = STEPS[cur];
+let h = `<h2>${s.name}</h2><p class="goal">${s.goal}</p>`;
+h += `<ul class="checklist">` + s.checks.map(c=>`<li>${c}</li>`).join("") + `</ul>`;
+s.fields.forEach(f=>{
+if(f.type==="final"){
+h += `<label class="f">终审结论</label><div class="verdict" data-final="1">` +
+["进","谨慎进","放弃"].map(v=>`<button data-v="${v}" class="${data.final===v?'sel-warn':''}">${v}</button>`).join("") + `</div>`;
+} else {
+h += `<label class="f">${f.t}<span></span></label>` +
+(f.t.length>10 &&!f.type
+? `<textarea data-k="${f.k}" placeholder="${f.ph}">${esc(data[f.k]||"")}</textarea>`
+: `<input type="${f.type||'text'}" data-k="${f.k}" placeholder="${f.ph}" value="${esc(data[f.k]||"")}">`);
+}
+});
+if(cur<9){
+h += `<label class="f">本环结论</label><div class="verdict" data-ring="${cur}">` +
+VERDICTS.map(v=>{
+const cls = verdicts[cur]===v? (v==="通过"?"sel-ok":v==="警示"?"sel-warn":v==="不通过"?"sel-bad":"sel-pend"): "";
+return `<button data-v="${v}" class="${cls}">${v}</button>`;
+}).join("") + `</div>`;
+}
+if(s.calc){
+h += `<div class="calc" id="calcOut">把上面五个数填齐，这里自动算净利和保本 ACOS（公式：净利＝售价 − 售价×佣金率 − 采购价÷汇率 − 头程杂费；演示未计退货损耗，请自行预留）。</div>`;
+}
+document.getElementById("stepCard").innerHTML = h;
+document.getElementById("btnPrev").disabled = cur===0;
+document.getElementById("btnNext").textContent = cur===STEPS.length-1? "生成结论卡 ↓": "下一环 →";
+bindInputs(); calc();
+document.getElementById("finalZone").style.display = "none";
+}
+function bindInputs(){
+document.querySelectorAll("[data-k]").forEach(el=>{
+el.addEventListener("input", ()=>{ data[el.dataset.k]=el.value; calc();});
+});
+document.querySelectorAll(".verdict button").forEach(b=>{
+b.addEventListener("click", ()=>{
+const box = b.parentElement;
+if(box.dataset.final){ data.final = b.dataset.v;}
+else { verdicts[cur] = b.dataset.v;}
+render();
+});
+});
+}
+function num(k){ const v = parseFloat(data[k]); return isNaN(v)?null:v;}
+function calc(){
+const out = document.getElementById("calcOut"); if(!out) return;
+const sell=num("sell"), cost=num("cost"), rate=num("rate"), ship=num("ship"), fx=num("fx");
+if([sell,cost,rate,ship,fx].some(v=>v===null)){ return;}
+const net = sell - sell*rate/100 - cost/fx - ship;
+const acos = sell>0? (net/sell*100): 0;
+out.innerHTML = `净利示例测算：<b>$${net.toFixed(2)}</b> ｜ 保本 ACOS：<b>${acos.toFixed(1)}%</b>（未计退货损耗，数字随你填的参数变）`;
+}
+function buildFinal(){
+const rows = STEPS.slice(0,9).map((s,i)=>{
+const v = verdicts[i] || "未判定";
+const firstKey = s.fields[0].k;
+const note = (data[firstKey]||"").slice(0,60);
+return `<tr><td>${s.name.split("·")[1]||s.name}</td><td><b>${v}</b></td><td>${esc(note)}</td></tr>`;
+}).join("");
+const fv = data.final || "未拍板";
+document.getElementById("finalCard").innerHTML =
+`<h3>结论卡 · ${esc(data.product||"未命名产品")}</h3>
+<div class="fv">${fv}</div>
+<table>${rows}
+<tr><td>待验清单</td><td colspan="2">${esc(data.todo||"（未填）")}</td></tr></table>
+<p style="margin-top:10px; font-size:12.5px; color:#6b7280;">十环选品法 · 精简实验版生成。判定线为使用者自填的示例线，非作者真实口径。</p>`;
+document.getElementById("finalZone").style.display = "block";
+document.getElementById("finalZone").scrollIntoView({behavior:"smooth"});
+}
+document.getElementById("btnPrev").addEventListener("click", ()=>{ if(cur>0){cur--; render();}});
+document.getElementById("btnNext").addEventListener("click", ()=>{
+if(cur<STEPS.length-1){ cur++; render();} else { buildFinal();}
+});
+document.getElementById("btnDemo").addEventListener("click", loadDemo);
+document.getElementById("btnBlank").addEventListener("click", loadBlank);
+document.getElementById("btnPrint").addEventListener("click", ()=>window.print());
+document.getElementById("btnCopy").addEventListener("click", ()=>{
+const lines = [""+(data.product||"未命名产品"), "终审："+(data.final||"未拍板")];
+STEPS.slice(0,9).forEach((s,i)=>{ lines.push(s.name+"："+(verdicts[i]||"未判定"));});
+lines.push("待验清单："+(data.todo||"（未填）"));
+navigator.clipboard.writeText(lines.join("\n")).then(()=>{ alert("结论卡文本已复制");});
+});
+blankState(); render();
+</script>
+</body>
+</html>
